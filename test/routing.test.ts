@@ -25,6 +25,13 @@ describe('createRouting', () => {
 		expect(routing.split('/')).toEqual({ locale: undefined, path: '/' })
 	})
 
+	it('keeps paths on this site: a doubled slash or a backslash would be another site to a browser', () => {
+		expect(routing.split('/fr//evil.example/x')).toEqual({ locale: 'fr', path: '/evil.example/x' })
+		expect(routing.split('/fr/\\evil.example?a=1')).toEqual({ locale: 'fr', path: '/evil.example?a=1' })
+		expect(routing.localize('//evil.example', 'en')).toBe('/evil.example')
+		expect(routing.localize('/\\evil.example', 'fr')).toBe('/fr/evil.example')
+	})
+
 	it('lists hreflang alternates only for the languages a page is in, with x-default', () => {
 		expect(routing.alternates('/pricing', { locale: 'fr', available: ['fr', 'ja'], origin: 'https://example.com/' })).toEqual({
 			canonical: 'https://example.com/fr/pricing',

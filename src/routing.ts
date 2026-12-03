@@ -46,6 +46,12 @@ export interface Routing<L extends string = string> {
  * //   languages: { en: '…/pricing', fr: '…/fr/pricing', ja: '…/ja/pricing', 'x-default': '…/pricing' } }
  * ```
  */
+/**
+ * A path on this site: one leading slash. `//evil.example` and `/\evil.example` are another site to a browser, so a
+ * redirect to `split('/fr//evil.example').path` would leave it.
+ */
+const sameSite = (pathname: string) => `/${pathname.replace(/^[/\\]+/, '')}`
+
 export const createRouting = <const L extends string>(config: RoutingConfig<L>): Routing<L> => {
 	const { locales, defaultLocale } = config
 	if (!locales.includes(defaultLocale)) throw new Error(`[textlate] The default locale "${defaultLocale}" must be one of the locales.`)
@@ -56,7 +62,7 @@ export const createRouting = <const L extends string>(config: RoutingConfig<L>):
 		const target = match(locale) ?? defaultLocale
 		const at = path.search(/[?#]/)
 		const [pathname, rest] = at === -1 ? [path, ''] : [path.slice(0, at), path.slice(at)]
-		const clean = pathname.startsWith('/') ? pathname : `/${pathname}`
+		const clean = sameSite(pathname)
 		if (target === defaultLocale) return clean + rest
 		return `/${target}${clean === '/' ? '' : clean}${rest}`
 	}
@@ -65,7 +71,8 @@ export const createRouting = <const L extends string>(config: RoutingConfig<L>):
 		const [, first, remainder = ''] = /^\/([^/?#]+)(.*)$/.exec(path) ?? []
 		const locale = match(first)
 		if (!locale) return { locale: undefined, path: path || '/' }
-		return { locale, path: remainder.startsWith('/') ? remainder : `/${remainder}` }
+		const at = remainder.search(/[?#]/)
+		return { locale, path: at === -1 ? sameSite(remainder) : sameSite(remainder.slice(0, at)) + remainder.slice(at) }
 	}
 
 	const alternates = (path: string, options: { locale: string; available?: readonly string[] | undefined; origin?: string | undefined }) => {
